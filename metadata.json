@@ -1,0 +1,6 @@
+{
+  "name": "Chaos Trials: Seven Emeralds",
+  "description": "A rhythmic 2D pixel-art action-platformer campaign testing accountability, integrity, and responsibility across 7 realms and a final showdown in No Man's Land.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
