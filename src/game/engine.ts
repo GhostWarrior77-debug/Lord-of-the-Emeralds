@@ -303,6 +303,16 @@ export class GameEngine {
       this.leftClickQueued = false;
       this.rightClickQueued = false;
     }
+    const level = LEVELS[this.levelIndex];
+    if (level) {
+      this.audio.updateMusicState({
+        baseBpm: level.baseBpm,
+        intensity: 0.35,
+        isBoss: level.environment === 'void',
+        isSuper: this.player.isSuper,
+        paused: next !== 'playing',
+      });
+    }
     this.pushHud();
   }
 
@@ -1609,6 +1619,7 @@ export class GameEngine {
       choices: this.choices,
       stats: this.stats,
     });
+    this.audio.stopMusic();
     this.audio.playEndSting(victory);
     this.setScreen('gameover');
     this.callbacks.onGameEnd(ending, { ...this.stats }, [...this.choices]);

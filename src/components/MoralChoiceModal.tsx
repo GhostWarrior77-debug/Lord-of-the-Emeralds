@@ -29,9 +29,6 @@ export function MoralChoiceModal({ dilemma, onChoose }: MoralChoiceModalProps) {
       <div className="w-full max-w-xl rounded-md bg-[#111622] p-7 text-[#f3efe6] shadow-2xl ring-1 ring-white/15">
         <div className="mb-2 flex items-center justify-between text-xs text-slate-400">
           <span>Trial of {dilemma.principle}</span>
-          <span style={{ color: dilemma.emeraldColor }} className="font-semibold">
-            {dilemma.emeraldName}
-          </span>
         </div>
 
         <h2 className="font-display text-2xl font-bold text-white">{dilemma.shrineTitle}</h2>

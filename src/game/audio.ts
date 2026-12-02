@@ -20,6 +20,8 @@ export class AudioEngine {
   private beatOriginTime = 0;
   private nextStepTime = 0;
   private schedulerId: number | null = null;
+  private bossAudio: HTMLAudioElement | null = null;
+  private bossTrackActive = false;
 
   public isMuted(): boolean {
     return this.muted;
@@ -34,11 +36,27 @@ export class AudioEngine {
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(mute ? 0 : 0.72, this.ctx.currentTime, 0.03);
     }
+    if (this.bossAudio) {
+      this.bossAudio.muted = mute;
+    }
   }
 
   public toggleMute(): boolean {
     this.setMuted(!this.muted);
     return this.muted;
+  }
+
+  private ensureBossAudio(): HTMLAudioElement | null {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
+    if (!this.bossAudio) {
+      const audio = new Audio('/assets/aistudio/megalovania_d71dac0d.mp3');
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.volume = 0.65;
+      audio.muted = this.muted;
+      this.bossAudio = audio;
+    }
+    return this.bossAudio;
   }
 
   public ensureUnlocked(): void {
@@ -64,6 +82,12 @@ export class AudioEngine {
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       void this.ctx.resume();
+    }
+    if (this.bossTrackActive) {
+      const bossAudio = this.ensureBossAudio();
+      if (bossAudio && bossAudio.paused) {
+        void bossAudio.play().catch(() => {});
+      }
     }
   }
 
@@ -94,6 +118,15 @@ export class AudioEngine {
       clearInterval(this.schedulerId);
       this.schedulerId = null;
     }
+    this.stopBossTrack();
+  }
+
+  public stopBossTrack(): void {
+    this.bossTrackActive = false;
+    if (this.bossAudio) {
+      this.bossAudio.pause();
+      this.bossAudio.currentTime = 0;
+    }
   }
 
   public updateMusicState(params: {
@@ -111,8 +144,28 @@ export class AudioEngine {
     this.targetBpm = params.baseBpm + bonus;
     this.currentBpm += (this.targetBpm - this.currentBpm) * 0.08;
 
+    this.bossTrackActive = params.isBoss && this.running;
+    if (this.bossTrackActive) {
+      const bossAudio = this.ensureBossAudio();
+      if (bossAudio) {
+        bossAudio.muted = this.muted;
+        if (params.paused) {
+          if (!bossAudio.paused) bossAudio.pause();
+        } else if (bossAudio.paused) {
+          void bossAudio.play().catch(() => {});
+        }
+      }
+    } else if (this.bossAudio && !this.bossAudio.paused) {
+      this.bossAudio.pause();
+      this.bossAudio.currentTime = 0;
+    }
+
     if (this.musicGain && this.ctx) {
-      const targetVol = params.paused ? 0.08 : 0.24 + this.combatIntensity * 0.14;
+      const targetVol = this.bossTrackActive
+        ? 0
+        : params.paused
+          ? 0.08
+          : 0.24 + this.combatIntensity * 0.14;
       this.musicGain.gain.setTargetAtTime(targetVol, this.ctx.currentTime, 0.08);
     }
   }
@@ -144,7 +197,7 @@ export class AudioEngine {
   }
 
   private playSequencerStep(time: number, step: number): void {
-    if (!this.ctx || !this.musicGain || this.muted) return;
+    if (!this.ctx || !this.musicGain || this.muted || this.bossTrackActive) return;
 
     // Driving Bassline on downbeats and offbeats
     const bossBass = [146.83, 146.83, 293.66, 220, 207.65, 196, 174.61, 146.83];
